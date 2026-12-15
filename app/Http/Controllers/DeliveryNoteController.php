@@ -23,11 +23,8 @@ class DeliveryNoteController extends Controller
         $order->load('store', 'items', 'deliveryNote');
 
         if ($order->deliveryNote) {
-            return redirect()->route('delivery-notes.show', $order->deliveryNote);
-        }
-
-        if ($order->status !== 'ready') {
-            return back()->with('error', 'Pesanan harus berstatus Siap Dikirim sebelum nota diterbitkan.');
+            return redirect()
+                ->route('delivery-notes.show', $order->deliveryNote);
         }
 
         return view('delivery-notes.create', compact('order'));
@@ -36,23 +33,28 @@ class DeliveryNoteController extends Controller
     public function store(Order $order)
     {
         $note = DB::transaction(function () use ($order) {
-            $order = Order::with('items')->lockForUpdate()->findOrFail($order->id);
-
-            if ($order->status !== 'ready') {
-                abort(422, 'Pesanan belum siap dikirim.');
-            }
+            $order = Order::with('items')
+                ->lockForUpdate()
+                ->findOrFail($order->id);
 
             if ($order->deliveryNote()->exists()) {
                 abort(409, 'Nota pesanan ini sudah diterbitkan.');
             }
 
+            if ($order->items->isEmpty()) {
+                abort(422, 'Pesanan belum memiliki produk.');
+            }
+
             return $order->deliveryNote()->create([
-                'note_number' => 'SJ-' . now()->format('YmdHis') . '-' . random_int(100, 999),
+                'note_number' => 'SJ-' . now()->format('YmdHis')
+                    . '-' . random_int(100, 999),
                 'issued_at' => today(),
             ]);
         });
 
-        return redirect()->route('delivery-notes.show', $note);
+        return redirect()
+            ->route('delivery-notes.show', $note)
+            ->with('success', 'Nota berhasil diterbitkan.');
     }
 
     public function show(DeliveryNote $deliveryNote)
@@ -66,9 +68,13 @@ class DeliveryNoteController extends Controller
     {
         $deliveryNote->load('order.store', 'order.items');
 
-        $pdf = Pdf::loadView('delivery-notes.pdf', compact('deliveryNote'))
-            ->setPaper('a4', 'portrait');
+        $pdf = Pdf::loadView(
+            'delivery-notes.pdf',
+            compact('deliveryNote')
+        )->setPaper('a4', 'portrait');
 
-        return $pdf->stream($deliveryNote->note_number . '.pdf');
+        return $pdf->stream(
+            $deliveryNote->note_number . '.pdf'
+        );
     }
 }

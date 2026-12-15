@@ -33,4 +33,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/delivery-notes', [DeliveryNoteController::class, 'index'])->name('delivery-notes.index');
     Route::get('/delivery-notes/{deliveryNote}', [DeliveryNoteController::class, 'show'])->name('delivery-notes.show');
     Route::get('/delivery-notes/{deliveryNote}/pdf', [DeliveryNoteController::class, 'pdf'])->name('delivery-notes.pdf');
+
+    Route::get('/orders/{order}/edit', [OrderController::class, 'edit'])
+        ->name('orders.edit');
+
+    Route::put('/orders/{order}', [OrderController::class, 'update'])
+        ->name('orders.update');
 });
