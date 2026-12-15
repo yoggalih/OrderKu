@@ -64,6 +64,7 @@ class ProductController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'category' => ['nullable', 'string', 'max:255'],
             'selling_price' => ['required', 'numeric', 'min:0'],
+            'unit'  => 'required|in:pcs,rtg,krtn',
             'is_active' => ['nullable', 'boolean'],
         ]);
     }

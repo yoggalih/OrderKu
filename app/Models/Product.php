@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    protected $fillable = ['code', 'name', 'category', 'selling_price', 'is_active'];
+    protected $fillable = ['code','unit', 'name', 'category', 'selling_price', 'is_active'];
 
     protected function casts(): array
     {

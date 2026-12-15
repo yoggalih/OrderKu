@@ -25,6 +25,21 @@
                 <input name="code" class="form-control" value="{{ old('code', $product->code) }}">
             </div>
             <div class="mb-3">
+                <label for="unit" class="form-label">Satuan Barang</label>
+                <select name="unit" id="unit" class="form-select @error('unit') is-invalid @enderror" required>
+                    <option value="pcs" {{ old('unit', $product->unit ?? 'pcs') == 'pcs' ? 'selected' : '' }}>PCS (Pcs)
+                    </option>
+                    <option value="rtg" {{ old('unit', $product->unit ?? '') == 'rtg' ? 'selected' : '' }}>RTG (Renteng)
+                    </option>
+                    <option value="krtn" {{ old('unit', $product->unit ?? '') == 'krtn' ? 'selected' : '' }}>KRTN (Karton)
+                    </option>
+                </select>
+                @error('unit')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="mb-3">
                 <label class="form-label">Kategori</label>
                 <input name="category" class="form-control" value="{{ old('category', $product->category) }}">
             </div>

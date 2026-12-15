@@ -17,10 +17,14 @@
             <div class="d-flex justify-content-between align-items-center border-bottom py-3">
                 <div>
                     <div class="fw-semibold">{{ $product->name }}</div>
-                    <small class="text-secondary">{{ $product->code ?: 'Tanpa kode' }} ·
-                        {{ $product->category ?: 'Umum' }}</small>
+                    <small class="text-secondary">
+                        {{ $product->code ?: 'Tanpa kode' }} ·
+                        {{ $product->category ?: 'Umum' }} ·
+                        Satuan: <span class="text-uppercase fw-semibold">{{ $product->unit ?? 'pcs' }}</span>
+                    </small>
                     <div class="fw-semibold text-primary mt-1">
                         Rp{{ number_format($product->selling_price, 0, ',', '.') }}
+                        <span class="text-secondary fw-normal small">/ {{ strtoupper($product->unit ?? 'pcs') }}</span>
                     </div>
                     @if (!$product->is_active)
                         <span class="badge bg-secondary">Nonaktif</span>
