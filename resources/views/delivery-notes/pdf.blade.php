@@ -95,7 +95,7 @@
             @foreach ($deliveryNote->order->items as $item)
                 <tr>
                     <td>{{ $item->product_name }}</td>
-                    <td class="center">{{ $item->quantity }}</td>
+                    <td class="center">{{ $item->quantity }} {{ $item->unit ?? 'pcs' }}</td>
                     <td class="right">Rp{{ number_format($item->selling_price, 0, ',', '.') }}</td>
                     <td class="right">Rp{{ number_format($item->subtotal, 0, ',', '.') }}</td>
                 </tr>

@@ -69,7 +69,7 @@
         <div class="card shadow-sm p-3 mb-3">
             <h5 class="fw-bold mb-1">Input Produk</h5>
             <small class="text-secondary">
-                Pilih produk dan atur harga serta jumlah.
+                Pilih produk dan atur harga, jumlah, serta satuannya.
             </small>
 
             <div class="mt-3 mb-3">
@@ -79,7 +79,7 @@
 
                     @foreach ($products as $product)
                         <option value="{{ $product->id }}" data-name="{{ $product->name }}"
-                            data-price="{{ $product->selling_price }}">
+                            data-price="{{ $product->selling_price }}" data-unit="{{ $product->unit ?? 'pcs' }}">
                             {{ $product->name }} —
                             Rp{{ number_format($product->selling_price, 0, ',', '.') }}
                         </option>
@@ -88,14 +88,23 @@
             </div>
 
             <div class="row g-2">
-                <div class="col-7">
+                <div class="col-5">
                     <label class="form-label">Harga Jual (Rp) *</label>
                     <input type="number" id="productPrice" class="form-control" min="0" step="0.01">
                 </div>
 
-                <div class="col-5">
+                <div class="col-3">
                     <label class="form-label">Jumlah *</label>
                     <input type="number" id="productQuantity" class="form-control" min="1" value="1">
+                </div>
+
+                <div class="col-4">
+                    <label class="form-label">Satuan *</label>
+                    <select id="productUnit" class="form-select">
+                        <option value="pcs">pcs</option>
+                        <option value="rtg">rtg</option>
+                        <option value="krtn">krtn</option>
+                    </select>
                 </div>
             </div>
 
@@ -149,6 +158,7 @@
             const productSelect = document.getElementById('productSelect');
             const productPrice = document.getElementById('productPrice');
             const productQuantity = document.getElementById('productQuantity');
+            const productUnit = document.getElementById('productUnit');
 
             const addButton = document.getElementById('addItem');
             const cancelButton = document.getElementById('cancelEdit');
@@ -158,6 +168,8 @@
 
             const itemCount = document.getElementById('itemCount');
             const itemBadge = document.getElementById('itemBadge');
+
+            const allowedUnits = ['pcs', 'rtg', 'krtn'];
 
             let items = [];
             let editingId = null;
@@ -172,6 +184,7 @@
                                 'name' => $item->product_name,
                                 'price' => (float) $item->selling_price,
                                 'quantity' => (int) $item->quantity,
+                                'unit' => $item->unit ?? 'pcs',
                             ];
                         })->values()->all(),
                 ) }};
@@ -188,14 +201,18 @@
 
             productSelect.addEventListener('change', () => {
                 const option = productSelect.selectedOptions[0];
+                const defaultUnit = option.dataset.unit;
+
                 productPrice.value = option.dataset.price || '';
                 productQuantity.value = 1;
+                productUnit.value = allowedUnits.includes(defaultUnit) ? defaultUnit : 'pcs';
             });
 
             function resetInput() {
                 productSelect.value = '';
                 productPrice.value = '';
                 productQuantity.value = 1;
+                productUnit.value = 'pcs';
                 editingId = null;
 
                 addButton.innerHTML =
@@ -210,6 +227,7 @@
                 const productId = productSelect.value;
                 const price = Number(productPrice.value);
                 const quantity = Number(productQuantity.value);
+                const unit = productUnit.value;
 
                 if (!productId) {
                     alert('Silakan pilih produk.');
@@ -226,12 +244,17 @@
                     return;
                 }
 
+                if (!allowedUnits.includes(unit)) {
+                    alert('Pilih satuan yang valid (pcs, rtg, atau krtn).');
+                    return;
+                }
+
                 const duplicate = items.find(item =>
-                    item.productId === productId && item.id !== editingId
+                    item.productId === productId && item.unit === unit && item.id !== editingId
                 );
 
                 if (duplicate) {
-                    alert('Produk sudah ada. Silakan edit produk tersebut.');
+                    alert('Produk dengan satuan tersebut sudah ada. Silakan edit produk tersebut.');
                     return;
                 }
 
@@ -243,6 +266,7 @@
                         item.name = option.dataset.name;
                         item.price = price;
                         item.quantity = quantity;
+                        item.unit = unit;
                     }
                 } else {
                     items.push({
@@ -250,7 +274,8 @@
                         productId,
                         name: option.dataset.name,
                         price,
-                        quantity
+                        quantity,
+                        unit
                     });
                 }
 
@@ -267,6 +292,7 @@
                 productSelect.value = item.productId;
                 productPrice.value = item.price;
                 productQuantity.value = item.quantity;
+                productUnit.value = allowedUnits.includes(item.unit) ? item.unit : 'pcs';
 
                 addButton.innerHTML =
                     '<i class="bi bi-check-lg"></i> Simpan Perubahan';
@@ -318,12 +344,12 @@
                         <div class="fw-bold">${escapeHTML(item.name)}</div>
                     </div>
                     <span class="badge bg-light text-dark">
-                        ${item.quantity} item
+                        ${item.quantity} ${escapeHTML(item.unit)}
                     </span>
                 </div>
 
                 <div class="d-flex justify-content-between small text-secondary">
-                    <span>${rupiah(item.price)} × ${item.quantity}</span>
+                    <span>${rupiah(item.price)} × ${item.quantity} ${escapeHTML(item.unit)}</span>
                     <strong class="text-dark">${rupiah(subtotal)}</strong>
                 </div>
 
@@ -343,6 +369,7 @@
                     row.insertAdjacentHTML('beforeend', `
                 <input type="hidden" name="items[${index}][product_id]" value="${item.productId}">
                 <input type="hidden" name="items[${index}][quantity]" value="${item.quantity}">
+                <input type="hidden" name="items[${index}][unit]" value="${escapeHTML(item.unit)}">
                 <input type="hidden" name="items[${index}][selling_price]" value="${item.price}">
             `);
 

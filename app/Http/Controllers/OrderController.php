@@ -68,12 +68,6 @@ class OrderController extends Controller
 
     public function edit(Order $order)
     {
-        if ($order->isLocked()) {
-            return redirect()
-                ->route('orders.show', $order)
-                ->with('error', 'Pesanan sudah memiliki nota dan tidak dapat diedit.');
-        }
-
         $order->load('items');
 
         return view('orders.edit', [
@@ -87,24 +81,12 @@ class OrderController extends Controller
 
     public function update(Request $request, Order $order)
     {
-        if ($order->isLocked()) {
-            return redirect()
-                ->route('orders.show', $order)
-                ->with('error', 'Pesanan sudah memiliki nota dan tidak dapat diedit.');
-        }
-
         $data = $this->validateOrder($request);
 
         $this->validateVisit($data);
 
         DB::transaction(function () use ($order, $data) {
             $order = Order::lockForUpdate()->findOrFail($order->id);
-
-            if ($order->isLocked()) {
-                throw ValidationException::withMessages([
-                    'order' => 'Pesanan sudah memiliki nota dan tidak dapat diedit.',
-                ]);
-            }
 
             $order->update([
                 'store_id' => $data['store_id'],
@@ -133,6 +115,7 @@ class OrderController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'exists:products,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items.*.unit' => ['required', 'in:pcs,rtg,krtn'],
             'items.*.selling_price' => ['required', 'numeric', 'min:0'],
         ]);
     }
@@ -172,6 +155,7 @@ class OrderController extends Controller
                 'product_id' => $product->id,
                 'product_name' => $product->name,
                 'quantity' => $item['quantity'],
+                'unit' => $item['unit'],
                 'selling_price' => $item['selling_price'],
                 'subtotal' => $subtotal,
             ]);
@@ -179,6 +163,7 @@ class OrderController extends Controller
 
         $order->update(['total' => $total]);
     }
+
 
     public function updateStatus(Request $request, Order $order)
     {
